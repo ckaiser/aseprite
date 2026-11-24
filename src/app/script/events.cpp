@@ -25,7 +25,9 @@
 #include "app/site.h"
 #include "app/ui/main_window.h"
 #include "doc/sprite.h"
+#include "doc/tag.h"
 #include "ui/resize_event.h"
+#include "ui/system.h"
 
 #include <any>
 #include <initializer_list>
@@ -126,6 +128,10 @@ Events::EventType AppEvents::eventType(const char* eventName) const
     return FgColorChange;
   if (std::strcmp(eventName, "bgcolorchange") == 0)
     return BgColorChange;
+  if (std::strcmp(eventName, "themechange") == 0)
+    return ThemeChange;
+  if (std::strcmp(eventName, "languagechange") == 0)
+    return LanguageChange;
   if (std::strcmp(eventName, "beforecommand") == 0)
     return BeforeCommand;
   if (std::strcmp(eventName, "aftercommand") == 0)
@@ -174,6 +180,13 @@ void AppEvents::onAddFirstListener(EventType eventType)
     case BgColorChange:
       m_bgConn = pref.colorBar.bgColor.AfterChange.connect([this] { onBgColorChange(); });
       break;
+    case ThemeChange:
+      m_themeChangeConn = pref.theme.selected.AfterChange.connect(&AppEvents::onThemeChange, this);
+      break;
+    case LanguageChange:
+      m_languageChangeConn = pref.general.language.AfterChange.connect(&AppEvents::onLanguageChange,
+                                                                       this);
+      break;
     case BeforeCommand:
       m_beforeCmdConn = ctx->BeforeCommandExecution.connect(&AppEvents::onBeforeCommand, this);
       break;
@@ -208,6 +221,22 @@ void AppEvents::onFgColorChange()
 void AppEvents::onBgColorChange()
 {
   call(BgColorChange);
+}
+
+void AppEvents::onThemeChange(const std::string& theme)
+{
+  call(ThemeChange,
+       {
+         { "theme", theme },
+  });
+}
+
+void AppEvents::onLanguageChange(const std::string& language)
+{
+  call(LanguageChange,
+       {
+         { "language", language },
+  });
 }
 
 void AppEvents::onBeforeCommand(CommandExecutionEvent& ev)
@@ -325,6 +354,16 @@ Events::EventType SpriteEvents::eventType(const char* eventName) const
 {
   if (std::strcmp(eventName, "change") == 0)
     return Change;
+  else if (std::strcmp(eventName, "sizechange") == 0)
+    return SizeChange;
+  else if (std::strcmp(eventName, "userdatachange") == 0)
+    return UserDataChange;
+  else if (std::strcmp(eventName, "framedurationchange") == 0)
+    return FrameDurationChange;
+  else if (std::strcmp(eventName, "tagchange") == 0)
+    return TagChange;
+  else if (std::strcmp(eventName, "tagrename") == 0)
+    return TagRename;
   else if (std::strcmp(eventName, "beforesave") == 0)
     return BeforeSave;
   else if (std::strcmp(eventName, "save") == 0)
@@ -348,6 +387,41 @@ Events::EventType SpriteEvents::eventType(const char* eventName) const
 void SpriteEvents::onCloseDocument(Doc* doc)
 {
   SpriteClosed();
+}
+
+void SpriteEvents::onSpriteSizeChanged(DocEvent& ev)
+{
+  // Comes from a job so it needs to be queued for Lua/UI work
+  ui::execute_from_ui_thread([this] { call(SizeChange); });
+};
+
+void SpriteEvents::onUserDataChange(DocEvent& ev)
+{
+  call(UserDataChange);
+}
+
+void SpriteEvents::onFrameDurationChanged(DocEvent& ev)
+{
+  call(FrameDurationChange,
+       {
+         { "frame", ev.frame() }
+  });
+}
+
+void SpriteEvents::onTagChange(DocEvent& ev)
+{
+  call(TagChange,
+       {
+         { "tag", ev.tag() }
+  });
+};
+
+void SpriteEvents::onTagRename(DocEvent& ev)
+{
+  call(TagRename,
+       {
+         { "tag", ev.tag() }
+  });
 }
 
 void SpriteEvents::onBeforeSave(DocEvent& ev)

@@ -44,6 +44,9 @@ void SetSpriteSize::onUndo(Context* ctx)
 
 void SetSpriteSize::onFireNotifications(Context* ctx)
 {
+  if (m_oldHeight == m_newHeight && m_oldWidth == m_newWidth)
+    return;
+
   Sprite* sprite = this->sprite();
   Doc* doc = static_cast<Doc*>(sprite->document());
   DocEvent ev(doc);

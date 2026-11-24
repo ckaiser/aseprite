@@ -42,6 +42,9 @@ void SetUserData::onUndo(Context* ctx)
 
 void SetUserData::onFireNotifications(Context* ctx)
 {
+  if (m_oldUserData == m_newUserData)
+    return;
+
   auto obj = doc::get<doc::WithUserData>(m_objId);
   app::Doc* doc = document();
   DocEvent ev(doc);

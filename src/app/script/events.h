@@ -60,6 +60,8 @@ public:
     SiteChange,
     FgColorChange,
     BgColorChange,
+    ThemeChange,
+    LanguageChange,
     BeforeCommand,
     AfterCommand,
   };
@@ -74,6 +76,8 @@ private:
   void onRemoveLastListener(EventType eventType) override;
   void onFgColorChange();
   void onBgColorChange();
+  void onThemeChange(const std::string& theme);
+  void onLanguageChange(const std::string& language);
   void onBeforeCommand(CommandExecutionEvent& ev);
   void onAfterCommand(CommandExecutionEvent& ev);
 
@@ -85,6 +89,8 @@ private:
   obs::scoped_connection m_bgConn;
   obs::scoped_connection m_beforeCmdConn;
   obs::scoped_connection m_afterCmdConn;
+  obs::scoped_connection m_themeChangeConn;
+  obs::scoped_connection m_languageChangeConn;
 
   int m_addedObserver;
   std::optional<Site> m_lastActiveSite;
@@ -122,6 +128,11 @@ public:
   enum : EventType {
     Unknown = -1,
     Change,
+    SizeChange,
+    UserDataChange,
+    FrameDurationChange,
+    TagChange,
+    TagRename,
     BeforeSave,
     AfterSave,
     FilenameChange,
@@ -139,6 +150,11 @@ public:
 
   // DocObserver impl
   void onCloseDocument(Doc* doc) override;
+  void onSpriteSizeChanged(DocEvent& ev) override;
+  void onUserDataChange(DocEvent& ev) override;
+  void onFrameDurationChanged(DocEvent& ev) override;
+  void onTagChange(DocEvent& ev) override;
+  void onTagRename(DocEvent& ev) override;
   void onBeforeSave(DocEvent& ev) override;
   void onAfterSave(DocEvent& ev) override;
   void onFileNameChanged(Doc* doc) override;
