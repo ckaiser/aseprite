@@ -11,13 +11,10 @@
 
 #include "app/ui/skin/skin_part.h"
 
+#include "app/ui/skin/skin_theme.h"
 #include "os/surface.h"
 
 namespace app { namespace skin {
-
-SkinPart::SkinPart() : m_isDefault(true)
-{
-}
 
 SkinPart::~SkinPart()
 {
@@ -27,6 +24,8 @@ SkinPart::~SkinPart()
 void SkinPart::clear()
 {
   m_bitmaps.clear();
+  m_spriteBounds = gfx::Rect();
+  m_slicesBounds = gfx::Rect();
 }
 
 void SkinPart::setBitmap(std::size_t index, const os::SurfaceRef& bitmap)
@@ -53,6 +52,45 @@ gfx::Size SkinPart::size() const
     return gfx::Size(m_bitmaps[0]->width(), m_bitmaps[0]->height());
   else
     return gfx::Size(0, 0);
+}
+
+SkinPartPtr::SkinPartPtr(const std::string& partId) : m_partId(partId)
+{
+}
+
+os::SurfaceRef SkinPartPtr::sheet() const
+{
+  return SkinTheme::instance()->getPartSheetById(m_partId);
+}
+
+os::SurfaceRef SkinPartPtr::unscaledSheet() const
+{
+  return SkinTheme::instance()->getPartUnscaledSheetById(m_partId);
+}
+
+SkinPart* SkinPartPtr::getUnscaled() const
+{
+  return SkinTheme::instance()->getUnscaledPartById(m_partId);
+}
+
+SkinPart* SkinPartPtr::get() const
+{
+  return SkinTheme::instance()->getPartById(m_partId);
+}
+
+SkinPart* SkinPartPtr::operator->() const
+{
+  return get();
+}
+
+bool SkinPartPtr::operator==(const SkinPartPtr& p) const
+{
+  return m_partId == p.m_partId;
+}
+
+SkinPartPtr::operator bool() const
+{
+  return !m_partId.empty() && get() != nullptr;
 }
 
 }} // namespace app::skin

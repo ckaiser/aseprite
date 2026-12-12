@@ -94,10 +94,11 @@ HomeView::HomeView() : m_showNews(false), m_recents(new RecentGrid), m_news(null
   recentsSection()->InitTheme.connect([this] {
     const auto* theme = SkinTheme::get(this);
     const auto& pref = Preferences::instance();
-    // Attempt to preserve compatibility with themes that don't have the workspaceBorder part by
-    // styling it as a normal panel
+
+    // Attempt to preserve compatibility with themes by styling it as a normal panel
+    // TODO: We're removing the "isDefault" but we still need a way to check.
     if (pref.theme.selected.defaultValue() != pref.theme.selected() &&
-        theme->parts.workspaceBorder()->isDefault()) {
+        pref.theme.selected() != "default-dark") {
       recentsSection()->setStyle(theme->styles.workspaceView());
     }
     else {
