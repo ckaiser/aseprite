@@ -35,14 +35,60 @@ namespace app { namespace skin {
 
 class ThemeFont {
 public:
-  ThemeFont() {}
+  ThemeFont() : m_mnemonics(false) {}
   ThemeFont(text::FontRef font, bool mnemonics) : m_font(font), m_mnemonics(mnemonics) {}
   text::FontRef font() { return m_font; }
-  bool mnemonics() { return m_mnemonics; }
+  bool mnemonics() const { return m_mnemonics; }
 
 private:
   text::FontRef m_font;
   bool m_mnemonics;
+};
+
+struct PreferredScaling {
+  int ui = 0;
+  int screen = 0;
+  void reset() { ui = screen = 0; }
+};
+
+struct SkinThemeData {
+  SkinThemeData() : sheet(nullptr) { standardCursors.fill(nullptr); }
+
+  ~SkinThemeData()
+  {
+    for (auto& [_, part] : parts)
+      delete part;
+
+    for (auto& [_, unscaledPart] : unscaledParts)
+      delete unscaledPart;
+
+    for (auto& [_, cursor] : cursors)
+      delete cursor;
+
+    for (auto& [_, style] : styles)
+      delete style;
+  }
+
+  std::string id;
+  std::string path;
+  os::SurfaceRef sheet;
+  os::SurfaceRef unscaledSheet;
+  std::unordered_map<std::string, SkinPart*> parts;
+  std::unordered_map<std::string, SkinPart*> unscaledParts;
+  std::unordered_map<std::string, gfx::Color> colors;
+  std::unordered_map<std::string, int> dimensions;
+  std::unordered_map<std::string, ui::Cursor*> cursors;
+  std::array<ui::Cursor*, ui::kCursorTypes> standardCursors;
+  std::unordered_map<std::string, ui::Style*> styles;
+  std::unordered_map<std::string, ThemeFont> themeFonts;
+  std::unordered_map<text::Font*, text::FontRef> unscaledFonts;
+  FontInfo defaultFontInfo;
+  FontInfo miniFontInfo;
+  text::FontRef defaultFont;
+  text::FontRef miniFont;
+  PreferredScaling preferredScaling;
+
+  DISABLE_COPYING(SkinThemeData)
 };
 
 // This is the GUI theme used by Aseprite (which use images from
@@ -55,31 +101,18 @@ public:
   static SkinTheme* instance();
   static SkinTheme* get(const ui::Widget* widget);
 
-  struct PreferredScaling {
-    int ui = 0;
-    int screen = 0;
-    void reset() { ui = screen = 0; }
-  };
-
   SkinTheme();
-  ~SkinTheme();
+  ~SkinTheme() override;
 
-  const std::string& path() { return m_path; }
-  const PreferredScaling& preferredScaling() const { return m_preferredScaling; }
+  const std::string& path() const { return m_currentSkinData->path; }
+  const PreferredScaling& preferredScaling() const { return m_currentSkinData->preferredScaling; }
 
-  const FontInfo& getDefaultFontInfo() const { return m_defaultFontInfo; }
-  const FontInfo& getMiniFontInfo() const { return m_miniFontInfo; }
-  text::FontRef getDefaultFont() const override { return m_defaultFont; }
+  const FontInfo& getDefaultFontInfo() const { return m_currentSkinData->defaultFontInfo; }
+  const FontInfo& getMiniFontInfo() const { return m_currentSkinData->miniFontInfo; }
+  text::FontRef getDefaultFont() const override { return m_currentSkinData->defaultFont; }
   text::FontRef getWidgetFont(const ui::Widget* widget) const override;
-  text::FontRef getMiniFont() const { return m_miniFont; }
-  text::FontRef getUnscaledFont(const text::FontRef& font) const
-  {
-    auto it = m_unscaledFonts.find(font.get());
-    if (it != m_unscaledFonts.end())
-      return it->second;
-    else
-      return font;
-  }
+  text::FontRef getMiniFont() const { return m_currentSkinData->miniFont; }
+  text::FontRef getUnscaledFont(const text::FontRef& font) const;
 
   ui::Cursor* getStandardCursor(ui::CursorType type) override;
   void initWidget(ui::Widget* widget) override;
@@ -114,71 +147,29 @@ public:
                 os::Surface* w);
   void drawRect(ui::Graphics* g,
                 const gfx::Rect& rc,
-                SkinPart* skinPart,
-                const bool drawCenter = true);
+                const SkinPartPtr& skinPart,
+                bool drawCenter = true);
   void drawRectUsingUnscaledSheet(ui::Graphics* g,
                                   const gfx::Rect& rc,
-                                  SkinPart* skinPart,
-                                  const bool drawCenter = true);
-  void drawRect2(ui::Graphics* g, const gfx::Rect& rc, int x_mid, SkinPart* nw1, SkinPart* nw2);
+                                  const SkinPartPtr& skinPart,
+                                  bool drawCenter = true);
+  void drawRect2(ui::Graphics* g,
+                 const gfx::Rect& rc,
+                 int x_mid,
+                 const SkinPartPtr& nw1,
+                 const SkinPartPtr& nw2);
   void drawHline(ui::Graphics* g, const gfx::Rect& rc, SkinPart* skinPart);
   void drawVline(ui::Graphics* g, const gfx::Rect& rc, SkinPart* skinPart);
   void paintProgressBar(ui::Graphics* g, const gfx::Rect& rc, double progress);
 
-  ui::Style* getStyleById(const std::string& id) const
-  {
-    auto it = m_styles.find(id);
-    if (it != m_styles.end())
-      return it->second;
-    else
-      return EmptyStyle();
-  }
-
-  SkinPartPtr getPartById(const std::string& id) const
-  {
-    auto it = m_parts_by_id.find(id);
-    if (it != m_parts_by_id.end())
-      return it->second;
-    else
-      return SkinPartPtr(nullptr);
-  }
-
-  SkinPartPtr getUnscaledPartById(const std::string& id) const
-  {
-    auto it = m_unscaledParts_by_id.find(id);
-    if (it != m_unscaledParts_by_id.end())
-      return it->second;
-    else
-      return SkinPartPtr(nullptr);
-  }
-
-  ui::Cursor* getCursorById(const std::string& id) const
-  {
-    auto it = m_cursors.find(id);
-    if (it != m_cursors.end())
-      return it->second;
-    else
-      return nullptr;
-  }
-
-  int getDimensionById(const std::string& id) const
-  {
-    auto it = m_dimensions_by_id.find(id);
-    if (it != m_dimensions_by_id.end())
-      return it->second * ui::guiscale();
-    else
-      return 0;
-  }
-
-  gfx::Color getColorById(const std::string& id) const
-  {
-    auto it = m_colors_by_id.find(id);
-    if (it != m_colors_by_id.end())
-      return it->second;
-    else
-      return gfx::ColorNone;
-  }
-
+  ui::Style* getStyleById(const std::string& id) const;
+  SkinPart* getPartById(const std::string& id) const;
+  SkinPart* getUnscaledPartById(const std::string& id) const;
+  os::SurfaceRef getPartSheetById(const std::string& id) const;
+  os::SurfaceRef getPartUnscaledSheetById(const std::string& id) const;
+  ui::Cursor* getCursorById(const std::string& id) const;
+  int getDimensionById(const std::string& id) const;
+  gfx::Color getColorById(const std::string& id) const;
   void drawEntryCaret(ui::Graphics* g, ui::Entry* widget, int x, int y);
 
   PreferredScaling readPreferredScaling(const std::string& themeId) const;
@@ -187,49 +178,47 @@ protected:
   void onRegenerateTheme() override;
 
 private:
-  class BackwardCompatibility;
-
   void loadFontData();
-  void loadAll(const std::string& themeId, BackwardCompatibility* backward = nullptr);
-  void loadSheet();
-  void loadXml(BackwardCompatibility* backward);
+  void loadAll(const std::string& themeId, SkinThemeData* d);
+  void loadSheet(SkinThemeData* d);
+  void loadXml(SkinThemeData* d);
 
-  os::SurfaceRef sliceSheet(os::SurfaceRef sur, const gfx::Rect& bounds);
-  os::SurfaceRef sliceUnscaledSheet(os::SurfaceRef sur, const gfx::Rect& bounds);
   gfx::Color getWidgetBgColor(ui::Widget* widget);
   void drawText(ui::Graphics* g,
                 const char* t,
-                const gfx::Color fgColor,
-                const gfx::Color bgColor,
+                gfx::Color fgColor,
+                gfx::Color bgColor,
                 const ui::Widget* widget,
                 const gfx::Rect& rc,
-                const int textAlign,
-                const int mnemonic);
+                int textAlign,
+                int mnemonic);
   void drawEntryText(ui::Graphics* g, ui::Entry* widget);
 
   std::string findThemePath(const std::string& themeId) const;
 
+  template<typename Map, typename Key>
+  const typename Map::mapped_type* findDataEntry(const Map SkinThemeData::* dataMap,
+                                                 const Key& key) const
+  {
+    const auto& map = m_currentSkinData->*dataMap;
+    if (const auto it = map.find(key); it != map.end())
+      return &it->second;
+
+    if (m_currentSkinData != m_defaultSkinData) {
+      const auto& defaultMap = m_defaultSkinData->*dataMap;
+      if (const auto it2 = defaultMap.find(key); it2 != defaultMap.end())
+        return &it2->second;
+    }
+
+    ASSERT(false);
+    return nullptr;
+  }
+  void clearData();
+
   Fonts m_fonts;
-  std::string m_path;
-  os::SurfaceRef m_sheet;
-  // Contains the sheet surface as is, without any scale.
-  os::SurfaceRef m_unscaledSheet;
-  std::map<std::string, SkinPartPtr> m_parts_by_id;
-  // Stores the same SkinParts as m_parts_by_id but unscaled, using the same keys.
-  std::map<std::string, SkinPartPtr> m_unscaledParts_by_id;
-  std::map<std::string, gfx::Color> m_colors_by_id;
-  std::map<std::string, int> m_dimensions_by_id;
-  std::map<std::string, ui::Cursor*> m_cursors;
-  std::array<ui::Cursor*, ui::kCursorTypes> m_standardCursors;
-  std::map<std::string, ui::Style*> m_styles;
-  std::map<std::string, ThemeFont> m_themeFonts;
-  // Stores the unscaled font version of the Font pointer used as a key.
-  std::map<text::Font*, text::FontRef> m_unscaledFonts;
-  FontInfo m_defaultFontInfo;
-  FontInfo m_miniFontInfo;
-  text::FontRef m_defaultFont;
-  text::FontRef m_miniFont;
-  PreferredScaling m_preferredScaling;
+
+  SkinThemeData* m_defaultSkinData;
+  SkinThemeData* m_currentSkinData;
 };
 
 }} // namespace app::skin
