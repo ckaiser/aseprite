@@ -40,6 +40,9 @@ void SetLayerTileset::onUndo(Context* ctx)
 
 void SetLayerTileset::onFireNotifications(Context* ctx)
 {
+  if (m_oldTsi == m_newTsi)
+    return;
+
   auto layer = static_cast<LayerTilemap*>(this->layer());
   Doc* doc = static_cast<Doc*>(layer->sprite()->document());
   doc->notifyTilesetChanged(layer->tileset());

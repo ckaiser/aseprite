@@ -39,6 +39,9 @@ void SetLayerOpacity::onUndo(Context* ctx)
 
 void SetLayerOpacity::onFireNotifications(Context* ctx)
 {
+  if (m_oldOpacity == m_newOpacity)
+    return;
+
   Layer* layer = this->layer();
   Doc* doc = static_cast<Doc*>(layer->sprite()->document());
   DocEvent ev(doc);

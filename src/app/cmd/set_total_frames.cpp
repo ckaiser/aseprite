@@ -40,6 +40,9 @@ void SetTotalFrames::onUndo(Context* ctx)
 
 void SetTotalFrames::onFireNotifications(Context* ctx)
 {
+  if (m_oldFrames == m_newFrames)
+    return;
+
   Sprite* sprite = this->sprite();
   Doc* doc = static_cast<Doc*>(sprite->document());
   DocEvent ev(doc);

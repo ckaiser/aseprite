@@ -51,6 +51,9 @@ void SetGridBounds::setGrid(const gfx::Rect& grid)
 
 void SetGridBounds::onFireNotifications(Context* ctx)
 {
+  if (m_oldBounds == m_newBounds)
+    return;
+
   Sprite* sprite = this->sprite();
   Doc* doc = static_cast<Doc*>(sprite->document());
   DocEvent ev(doc);

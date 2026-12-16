@@ -40,6 +40,9 @@ void SetCelOpacity::onUndo(Context* ctx)
 
 void SetCelOpacity::onFireNotifications(Context* ctx)
 {
+  if (m_oldOpacity == m_newOpacity)
+    return;
+
   Cel* cel = this->cel();
   Doc* doc = static_cast<Doc*>(cel->document());
   DocEvent ev(doc);
