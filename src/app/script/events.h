@@ -122,6 +122,13 @@ public:
   enum : EventType {
     Unknown = -1,
     Change,
+    SizeChange,
+    UserDataChange,
+    FrameDurationChange,
+    TagAdd,
+    TagChange,
+    TagRename,
+    TagRemove,
     BeforeSave,
     AfterSave,
     FilenameChange,
@@ -130,6 +137,9 @@ public:
     LayerName,
     LayerOpacity,
     LayerVisibility,
+    LayerEditable,
+    LayerAdd,
+    LayerRemove,
   };
 
   explicit SpriteEvents(lua_State* L, const Sprite* sprite);
@@ -139,18 +149,28 @@ public:
 
   // DocObserver impl
   void onCloseDocument(Doc* doc) override;
+  void onSpriteSizeChanged(DocEvent& ev) override;
+  void onUserDataChange(DocEvent& ev) override;
+  void onFrameDurationChanged(DocEvent& ev) override;
+  void onAddTag(DocEvent& ev) override;
+  void onRemoveTag(DocEvent& ev) override;
+  void onTagChange(DocEvent& ev) override;
+  void onTagRename(DocEvent& ev) override;
   void onBeforeSave(DocEvent& ev) override;
   void onAfterSave(DocEvent& ev) override;
   void onFileNameChanged(Doc* doc) override;
   void onAfterAddTile(DocEvent& ev) override;
+  void onAddLayer(DocEvent& ev) override;
+  void onAfterRemoveLayer(DocEvent& ev) override;
+  void onAfterLayerVisibilityChange(DocEvent& ev) override;
+  void onBeforeLayerEditableChange(DocEvent& ev, bool newState) override;
+  void onLayerBlendModeChange(DocEvent& ev) override;
+  void onLayerNameChange(DocEvent& ev) override;
+  void onLayerOpacityChange(DocEvent& ev) override;
 
   // DocUndoObserver impl
   void onAddUndoState(DocUndo*) override;
   void onCurrentUndoStateChange(DocUndo*) override;
-  void onLayerBlendModeChange(DocEvent& ev) override;
-  void onLayerNameChange(DocEvent& ev) override;
-  void onLayerOpacityChange(DocEvent& ev) override;
-  void onAfterLayerVisibilityChange(DocEvent& ev) override;
 
   obs::signal<void()> SpriteClosed;
 

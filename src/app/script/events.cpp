@@ -25,7 +25,9 @@
 #include "app/site.h"
 #include "app/ui/main_window.h"
 #include "doc/sprite.h"
+#include "doc/tag.h"
 #include "ui/resize_event.h"
+#include "ui/system.h"
 
 #include <any>
 #include <initializer_list>
@@ -325,6 +327,20 @@ Events::EventType SpriteEvents::eventType(const char* eventName) const
 {
   if (std::strcmp(eventName, "change") == 0)
     return Change;
+  else if (std::strcmp(eventName, "sizechange") == 0)
+    return SizeChange;
+  else if (std::strcmp(eventName, "userdatachange") == 0)
+    return UserDataChange;
+  else if (std::strcmp(eventName, "framedurationchange") == 0)
+    return FrameDurationChange;
+  else if (std::strcmp(eventName, "tagadd") == 0)
+    return TagAdd;
+  else if (std::strcmp(eventName, "tagchange") == 0)
+    return TagChange;
+  else if (std::strcmp(eventName, "tagrename") == 0)
+    return TagRename;
+  else if (std::strcmp(eventName, "tagremove") == 0)
+    return TagRemove;
   else if (std::strcmp(eventName, "beforesave") == 0)
     return BeforeSave;
   else if (std::strcmp(eventName, "save") == 0)
@@ -341,6 +357,12 @@ Events::EventType SpriteEvents::eventType(const char* eventName) const
     return LayerOpacity;
   else if (std::strcmp(eventName, "layervisibility") == 0)
     return LayerVisibility;
+  else if (std::strcmp(eventName, "layereditable") == 0)
+    return LayerEditable;
+  else if (std::strcmp(eventName, "layeradd") == 0)
+    return LayerAdd;
+  else if (std::strcmp(eventName, "layerremove") == 0)
+    return LayerRemove;
   else
     return Unknown;
 }
@@ -348,6 +370,57 @@ Events::EventType SpriteEvents::eventType(const char* eventName) const
 void SpriteEvents::onCloseDocument(Doc* doc)
 {
   SpriteClosed();
+}
+
+void SpriteEvents::onSpriteSizeChanged(DocEvent& ev)
+{
+  // Comes from a job so it needs to be queued for Lua/UI work
+  ui::execute_from_ui_thread([this] { call(SizeChange); });
+};
+
+void SpriteEvents::onUserDataChange(DocEvent& ev)
+{
+  call(UserDataChange);
+}
+
+void SpriteEvents::onFrameDurationChanged(DocEvent& ev)
+{
+  call(FrameDurationChange,
+       {
+         { "frame", ev.frame() }
+  });
+}
+
+void SpriteEvents::onAddTag(DocEvent& ev)
+{
+  call(TagAdd,
+       {
+         { "tag", ev.tag() }
+  });
+}
+
+void SpriteEvents::onRemoveTag(DocEvent& ev)
+{
+  call(TagRemove,
+       {
+         { "tag", ev.tag() }
+  });
+}
+
+void SpriteEvents::onTagChange(DocEvent& ev)
+{
+  call(TagChange,
+       {
+         { "tag", ev.tag() }
+  });
+};
+
+void SpriteEvents::onTagRename(DocEvent& ev)
+{
+  call(TagRename,
+       {
+         { "tag", ev.tag() }
+  });
 }
 
 void SpriteEvents::onBeforeSave(DocEvent& ev)
@@ -375,6 +448,21 @@ void SpriteEvents::onAfterAddTile(DocEvent& ev)
          { "frameNumber", ev.frame() + 1 },
          { "tileset",     ev.tileset()   },
          { "tileIndex",   ev.tileIndex() }
+  });
+}
+void SpriteEvents::onAddLayer(DocEvent& ev)
+{
+  call(LayerAdd,
+       {
+         { "layer", ev.layer() }
+  });
+}
+
+void SpriteEvents::onAfterRemoveLayer(DocEvent& ev)
+{
+  call(LayerRemove,
+       {
+         { "layer", ev.layer() }
   });
 }
 
@@ -423,6 +511,15 @@ void SpriteEvents::onAfterLayerVisibilityChange(DocEvent& ev)
   call(LayerVisibility,
        {
          { "layer", ev.layer() }
+  });
+}
+
+void SpriteEvents::onBeforeLayerEditableChange(DocEvent& ev, bool newState)
+{
+  call(LayerEditable,
+       {
+         { "layer", ev.layer() },
+         { "state", newState   }
   });
 }
 
