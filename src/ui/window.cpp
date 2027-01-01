@@ -121,6 +121,7 @@ Window::Window(Type type, const std::string& text)
   , m_isAutoRemap(true)
   , m_isResizing(false)
   , m_needsTabletPressure(false)
+  , m_isSticky(false)
 {
   setVisible(false);
   setAlign(LEFT | MIDDLE);
@@ -183,6 +184,11 @@ void Window::setOnTop(bool state)
 void Window::setWantFocus(bool state)
 {
   m_isWantFocus = state;
+}
+
+void Window::setSticky(bool state)
+{
+  m_isSticky = state;
 }
 
 HitTest Window::hitTest(const gfx::Point& point)
@@ -380,6 +386,8 @@ void Window::openWindow()
     Event ev(this);
     onOpen(ev);
   }
+  // TODO: We need to bring this to front here when it may be behind a window in multiple-window
+  // mode.
 }
 
 void Window::openWindowInForeground()
@@ -477,10 +485,10 @@ bool Window::onProcessMessage(Message* msg)
         break;
     }
 
-    case kMouseUpMessage:
-      if (hasCapture()) {
-        releaseMouse();
-        set_mouse_cursor(kArrowCursor);
+    case kMouseUpMessage: {
+      if (m_hitTest != HitTestNowhere) {
+        if (ownDisplay())
+          display()->nativeWindow()->performWindowAction(os::WindowAction::Cancel, nullptr);
 
         if (clickedWindowPos != nullptr) {
           delete clickedWindowPos;
@@ -488,9 +496,14 @@ bool Window::onProcessMessage(Message* msg)
         }
 
         m_hitTest = HitTestNowhere;
+      }
+
+      if (hasCapture()) {
+        releaseMouse();
+        set_mouse_cursor(kArrowCursor);
         return true;
       }
-      break;
+    } break;
 
     case kMouseMoveMessage:
       if (!m_isMoveable)

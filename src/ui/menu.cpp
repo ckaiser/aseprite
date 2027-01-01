@@ -1487,6 +1487,7 @@ MenuBoxWindow::MenuBoxWindow(MenuItem* menuitem) : Window(WithoutTitleBar, ""), 
 {
   setMoveable(false); // Can't move the window
   setSizeable(false); // Can't resize the window
+  setSticky(true);
 
   m_menubox.setFocusMagnet(true);
 

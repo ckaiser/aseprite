@@ -620,6 +620,7 @@ void ComboBox::openListBox()
   m_window->setWantFocus(false);
   m_window->setSizeable(false);
   m_window->setMoveable(false);
+  m_window->setSticky(true);
 
   Widget* viewport = view->viewport();
   {
@@ -649,6 +650,7 @@ void ComboBox::openListBox()
   m_window->remapWindow();
 
   updateListBoxPos();
+  m_window->setParentDisplay(display());
   m_window->openWindow();
 
   filterMessages();

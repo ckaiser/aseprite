@@ -46,6 +46,7 @@ public:
   void setSizeable(bool state);
   void setOnTop(bool state);
   void setWantFocus(bool state);
+  void setSticky(bool state);
 
   void remapWindow();
   void centerWindow(Display* parentDisplay = nullptr);
@@ -65,6 +66,7 @@ public:
   bool isWantFocus() const { return m_isWantFocus; }
   bool isSizeable() const { return m_isSizeable; }
   bool isMoveable() const { return m_isMoveable; }
+  bool isSticky() const { return m_isSticky; }
 
   // Use to inhibit buggy WinTab implementations that might crash
   // the whole program just calling WTOpen(). This must be called
@@ -140,6 +142,7 @@ private:
   bool m_isAutoRemap : 1;
   bool m_isResizing : 1;
   bool m_needsTabletPressure : 1;
+  bool m_isSticky : 1;
   int m_hitTest;
   gfx::Rect m_lastFrame;
 };

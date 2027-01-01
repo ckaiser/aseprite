@@ -203,6 +203,7 @@ PreviewEditorWindow::PreviewEditorWindow()
 {
   setAutoRemap(false);
   setWantFocus(false);
+  setSticky(true);
 
   m_isEnabled = get_config_bool("MiniEditor", "Enabled", true);
 

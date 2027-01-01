@@ -194,6 +194,7 @@ private:
                           const KeyModifiers modifiers,
                           const double magnification);
   bool handleWindowZOrder();
+  bool bringWindowToFront(Window* window);
   void updateMouseWidgets(const gfx::Point& mousePos, Display* display);
   void allowCapture(Widget* widget);
 

@@ -466,6 +466,13 @@ void Manager::generateMessagesFromOSEvents()
         break;
       }
 
+      case os::Event::WindowEnter:
+        if (get_multiple_displays() && display != this->display()) {
+          if (Window* window = dynamic_cast<Window*>(display->containedWidget()))
+            bringWindowToFront(window);
+        }
+        break;
+
       case os::Event::WindowLeave:
         if (capture_widget) {
           const gfx::Point mousePos = display->pointFromScreen(get_mouse_position());
@@ -772,19 +779,29 @@ bool Manager::handleWindowZOrder()
   if (capture_widget || !mouse_widget)
     return true;
 
-  // The clicked window
-  Window* window = mouse_widget->window();
+  if (!bringWindowToFront(mouse_widget->window()))
+    return false;
+
+  // Put the focus
+  setFocus(mouse_widget, FocusMessage::Source::Mouse);
+  return true;
+}
+
+bool Manager::bringWindowToFront(Window* window)
+{
+  if (!window || !hasChild(window))
+    return true;
+
   Window* topWindow = getTopWindow();
 
-  if ((window) &&
-      // We cannot change Z-order of desktop windows
-      (!window->isDesktop()) &&
-      // We cannot change Z order of foreground windows because a
-      // foreground window can launch other background windows
-      // which should be kept on top of the foreground one.
-      (!window->isForeground()) &&
-      // If the window is not already the top window of the manager.
-      (window != topWindow)) {
+  if ( // We cannot change Z-order of desktop windows
+    (!window->isDesktop()) &&
+    // We cannot change Z order of foreground windows because a
+    // foreground window can launch other background windows
+    // which should be kept on top of the foreground one.
+    (!window->isForeground()) &&
+    // If the window is not already the top window of the manager.
+    (window != topWindow)) {
     // If there is already a top foreground window, cancel the z-order change
     if (topWindow && topWindow->isForeground())
       return false;
@@ -814,8 +831,6 @@ bool Manager::handleWindowZOrder()
       window->invalidate();
   }
 
-  // Put the focus
-  setFocus(mouse_widget, FocusMessage::Source::Mouse);
   return true;
 }
 
@@ -841,12 +856,10 @@ void Manager::updateMouseWidgets(const gfx::Point& mousePos, Display* display)
   for (auto mouseWidget : mouse_widgets_list) {
     if (get_multiple_displays()) {
       if (display) {
-        if (display != mouseWidget->display()) {
-          widget = mouseWidget->display()->containedWidget()->pickFromScreenPos(screenPos);
-        }
-        else {
-          widget = mouseWidget->pick(mousePos);
-        }
+        if (display != mouseWidget->display())
+          continue;
+
+        widget = mouseWidget->pick(mousePos);
       }
       else {
         widget = mouseWidget->display()->containedWidget()->pickFromScreenPos(screenPos);
@@ -1005,6 +1018,9 @@ void Manager::setFocus(Widget* widget, FocusMessage::Source source)
         a = a->parent();
       }
     }
+
+    // TODO: In multiple window mode, if we explicity request focus to a window that's not currently
+    // visible, it should be brought to the front.
 
     // Put the focus
     focus_widget = widget;
@@ -1477,13 +1493,14 @@ void Manager::_openWindow(Window* window, bool center)
       //      the possibility to create new buttons in the native window
       //      title bar)
       spec.titled(window->isDesktop());
-      spec.floating(!window->isDesktop());
+      spec.floating(window->isSticky());
       spec.resizable(window->isDesktop() || window->isSizeable());
       spec.maximizable(spec.resizable());
       spec.minimizable(window->isDesktop());
       spec.borderless(!window->isDesktop());
       spec.transparent(window->isTransparent());
       spec.modal(window->isForeground());
+      spec.sticky(window->isSticky());
 
       if (!window->isDesktop()) {
         spec.parent(parentDisplay->nativeWindow());
@@ -1510,7 +1527,7 @@ void Manager::_openWindow(Window* window, bool center)
       if (!spec.floating())
         newNativeWindow->activate();
       else
-        m_display.nativeWindow()->activate();
+        parentDisplay->nativeWindow()->activate();
 
       // Move all widgets to the os::Display origin (0,0)
       if (changeFrame) {
@@ -1858,7 +1875,7 @@ void Manager::onNewDisplayConfiguration(Display* display)
   Widget* container = display->containedWidget();
 
   gfx::Size displaySize = display->size();
-  if ((bounds().w != displaySize.w || bounds().h != displaySize.h)) {
+  if ((container->bounds().w != displaySize.w || container->bounds().h != displaySize.h)) {
     container->setBounds(gfx::Rect(displaySize));
   }
 

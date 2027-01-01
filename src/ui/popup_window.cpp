@@ -31,6 +31,7 @@ PopupWindow::PopupWindow(const std::string& text,
   setSizeable(false);
   setMoveable(false);
   setWantFocus(false);
+  setSticky(true);
   setAlign(LEFT | TOP);
 
   if (!withCloseButton) {
